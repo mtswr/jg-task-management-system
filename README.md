@@ -1,135 +1,192 @@
-# Turborepo starter
+# Task Management System - Full-stack Challenge
 
-This Turborepo starter is maintained by the Turborepo core team.
+A collaborative task management system built with a microservices architecture using NestJS, React, RabbitMQ, and WebSockets.
 
-## Using this example
-
-Run the following command:
-
-```sh
-npx create-turbo@latest
-```
-
-## What's inside?
-
-This Turborepo includes the following packages/apps:
-
-### Apps and Packages
-
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `eslint-config-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
-
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
-
-### Utilities
-
-This Turborepo has some additional tools already setup for you:
-
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
-
-### Build
-
-To build all apps and packages, run the following command:
+## Architecture
 
 ```
-cd my-turborepo
-
-# With [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation) installed (recommended)
-turbo build
-
-# Without [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation), use your package manager
-npx turbo build
-yarn dlx turbo build
-pnpm exec turbo build
+┌─────────────┐
+│   Web App   │ (React + TanStack Router)
+│  Port 3000  │
+└──────┬──────┘
+       │
+       ▼
+┌─────────────┐
+│ API Gateway │ (NestJS HTTP + Swagger + Rate Limiting)
+│  Port 3001  │
+└──────┬──────┘
+       │
+       ├──────────────┬──────────────┬──────────────┐
+       ▼              ▼              ▼              ▼
+┌──────────┐   ┌──────────┐   ┌──────────┐   ┌──────────┐
+│   Auth   │   │  Tasks   │   │ Notifs   │   │ RabbitMQ │
+│ Service  │   │ Service  │   │ Service  │   │  Broker  │
+│ Port 3002│   │ Port 3003│   │ Port 3004│   │ 5672/15672│
+└────┬─────┘   └────┬─────┘   └────┬─────┘   └──────────┘
+     │              │              │
+     └──────────────┴──────────────┘
+                    │
+                    ▼
+              ┌──────────┐
+              │PostgreSQL│
+              │ Port 5432│
+              └──────────┘
 ```
 
-You can build a specific package by using a [filter](https://turborepo.com/docs/crafting-your-repository/running-tasks#using-filters):
+## Tech Stack
+
+### Frontend
+- **React 19** with **TanStack Router**
+- **Tailwind CSS** for styling
+- **Axios** for HTTP requests
+- **Socket.io-client** for real-time updates
+
+### Backend
+- **NestJS** microservices architecture
+- **TypeORM** with **PostgreSQL**
+- **RabbitMQ** for inter-service communication
+- **Socket.io** for WebSocket connections
+- **JWT** authentication with **bcrypt**
+- **Swagger/OpenAPI** documentation
+- **Throttler** for Rate Limiting
+
+### Infrastructure
+- **Docker & Docker Compose**
+- **Turborepo** monorepo management
+- **pnpm** package manager
+
+## Project Structure
 
 ```
-# With [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation) installed (recommended)
-turbo build --filter=docs
-
-# Without [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation), use your package manager
-npx turbo build --filter=docs
-yarn exec turbo build --filter=docs
-pnpm exec turbo build --filter=docs
+my-turborepo/
+├── apps/
+│   ├── web/                      
+│   ├── api-gateway/              
+│   ├── auth-service/             
+│   ├── tasks-service/            
+│   └── notifications-service/    
+├── packages/
+│   ├── eslint-config/
+│   ├── typescript-config/
+│   └── ui/
+├── docker-compose.yml
+└── turbo.json
 ```
 
-### Develop
+## Setup & Installation
 
-To develop all apps and packages, run the following command:
+### Prerequisites
+- **Node.js** >= 18
+- **pnpm** >= 9.0.0
+- **Docker** & **Docker Compose**
 
-```
-cd my-turborepo
+### 1. Clone and Install Dependencies
 
-# With [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation) installed (recommended)
-turbo dev
-
-# Without [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation), use your package manager
-npx turbo dev
-yarn exec turbo dev
-pnpm exec turbo dev
+```bash
+pnpm install
 ```
 
-You can develop a specific package by using a [filter](https://turborepo.com/docs/crafting-your-repository/running-tasks#using-filters):
+### 2. Start with Docker Compose
 
-```
-# With [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation) installed (recommended)
-turbo dev --filter=web
-
-# Without [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation), use your package manager
-npx turbo dev --filter=web
-yarn exec turbo dev --filter=web
-pnpm exec turbo dev --filter=web
+```bash
+docker compose up -d
 ```
 
-### Remote Caching
+### Services will be available at:
+- **Web App**: http://localhost:3000
+- **API Gateway**: http://localhost:3001
+- **Swagger Docs**: http://localhost:3001/api/docs
+- **RabbitMQ Management**: http://localhost:15672 (admin/admin)
 
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
+## API Endpoints
 
-Turborepo can use a technique known as [Remote Caching](https://turborepo.com/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
-
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
-
+### Authentication
 ```
-cd my-turborepo
-
-# With [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation) installed (recommended)
-turbo login
-
-# Without [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation), use your package manager
-npx turbo login
-yarn exec turbo login
-pnpm exec turbo login
+POST   /api/auth/register    
+POST   /api/auth/login       
+POST   /api/auth/refresh     
 ```
 
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
-
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
-
+### Tasks
 ```
-# With [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation) installed (recommended)
-turbo link
-
-# Without [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation), use your package manager
-npx turbo link
-yarn exec turbo link
-pnpm exec turbo link
+GET    /api/tasks?page=1&size=10    
+POST   /api/tasks                   
+GET    /api/tasks/:id               
+PUT    /api/tasks/:id              
+DELETE /api/tasks/:id               
 ```
 
-## Useful Links
+### Comments
+```
+POST   /api/tasks/:id/comments                
+GET    /api/tasks/:id/comments?page=1&size=10
+```
 
-Learn more about the power of Turborepo:
+## WebSocket Events
 
-- [Tasks](https://turborepo.com/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.com/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.com/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.com/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.com/docs/reference/configuration)
-- [CLI Usage](https://turborepo.com/docs/reference/command-line-reference)
+Connect to `http://localhost:3004` with query param `userId` to receive real-time notifications:
+
+- `task:created` - New task created
+- `task:updated` - Task updated
+- `task:assigned` - Task assigned to user
+- `comment:new` - New comment added
+
+## Database Schema
+
+### User Entity
+- `id` (UUID)
+- `email` (unique)
+- `username` (unique)
+- `password` (hashed)
+- `createdAt`, `updatedAt`
+
+### Task Entity
+- `id` (UUID)
+- `title`, `description`, `deadline`
+- `priority` (LOW, MEDIUM, HIGH, URGENT)
+- `status` (TODO, IN_PROGRESS, REVIEW, DONE)
+- `assigneeIds` (array)
+- `comments` (relation)
+- `createdAt`, `updatedAt`
+
+### Task History (Audit Log)
+- `id` (UUID)
+- `taskId`
+- `action` (CREATED, UPDATED, COMMENT_ADDED)
+- `changes` (JSON)
+- `userId`
+- `createdAt`
+
+### Comment Entity
+- `id` (UUID)
+- `content`
+- `userId`
+- `taskId`
+- `createdAt`
+
+### Access Swagger Documentation
+Visit http://localhost:3001/api/docs for interactive API documentation.
+
+## Known Issues & Improvements
+
+### Current Limitations
+1. **WebSocket Authentication**: Basic user mapping via query param, no strict JWT validation on WS connection.
+2. **TypeORM synchronize**: Using `synchronize: true` instead of migrations for development speed.
+3. **Task Assignment UI**: Backend logic exists, but UI for assigning users is minimal.
+4. **Audit Log UI**: Backend stores history, but no UI to view it yet.
+5. **Error Handling**: Basic error handling, could be more robust.
+
+### Recommended Improvements
+- Implement proper WebSocket authentication with JWT
+- Add unit and integration tests
+
+## Time Spent
+
+- **Infrastructure Setup**: ~1 hour
+- **Backend Services**: ~4 hours
+- **API Gateway**: ~1.5 hours
+- **Frontend**: ~2 hours
+- **Debugging & Integration**: ~1.5 hours
+- **Documentation**: ~30 minutes
+
+**Total**: ~10.5 hours
